@@ -15,4 +15,4 @@ test('Überweisung nach EPC069-12', () => {
 });
 test('Logo passt bei üblichen Längen', () => { for (let n = 10; n < 400; n += 7) { const q = K.erzeuge('x'.repeat(n), true); assert.ok(q.logo / q.n > .17, `${n}: ${q.logo}/${q.n}`); } });
 test('Zu langer Text', () => assert.throws(() => K.erzeuge('x'.repeat(3000), true), /zu viel Text/));
-test('Seite lädt nichts aus dem Netz', () => assert.ok(!/(src|href)="https?:|@import|fetch\(|url\(/.test(html)));
+test('Seite lädt nichts aus dem Netz', () => assert.ok(!/(src|href)="https?:|@import|fetch\(|url\(/.test(html.replace(/<a href="[^"]*">/g, ''))));
