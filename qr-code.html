@@ -40,7 +40,7 @@ fieldset { border:0; padding:0; min-width:0; margin-bottom:14px; } #logos { disp
 #thema { position:relative; flex:none; display:flex; justify-content:space-between; align-items:center; width:64px; height:34px; min-height:0; padding:0 6px; border-radius:17px; }
 #thema::before { content:""; position:absolute; top:1.5px; left:2px; width:28px; height:28px; border-radius:50%; background:#ffd257; transition:transform .18s; } #thema svg { position:relative; width:18px; height:18px; color:var(--leise); } #thema .sonne { color:#5a3d00; }
 .dunkel #thema::before { transform:translateX(30px); background:#c9d6ee; } .dunkel #thema .sonne { color:var(--leise); } .dunkel #thema .mond { color:#1b2433; }
-footer { margin-top:22px; color:var(--leise); font-size:15px; } footer p { max-width:75ch; } footer a { color:inherit; } .recht { margin-top:8px; display:flex; gap:18px; }
+footer { margin-top:22px; color:var(--leise); font-size:15px; } footer p { max-width:75ch; } footer a { color:inherit; } .recht { margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 18px; }
 @media (min-width:740px) and (max-width:1000px) { #arten { gap:7px; padding:9px; } #arten button { font-size:13px; } .zwei { grid-template-columns:1fr; gap:0; } }
 @media (max-width:520px) { h1 { font-size:24px; } #arten { gap:7px; padding:9px; border-radius:20px; } #arten button { font-size:13px; min-height:78px; border-radius:14px; } #ergebnis { padding:14px; border-radius:20px; } #logos button, #logos svg, #logos img { width:54px; height:54px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
@@ -83,7 +83,7 @@ footer { margin-top:22px; color:var(--leise); font-size:15px; } footer p { max-w
   </div>
 </section>
 </main>
-<footer><p>Der Code läuft nie ab: Dein Inhalt steht direkt darin, ohne Umweg über einen Anbieter. Was du eingibst, bleibt auf deinem Gerät und wird nicht übertragen.</p><p class="recht"><a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></p></footer>
+<footer><p>Der Code läuft nie ab: Dein Inhalt steht direkt darin, ohne Umweg über einen Anbieter. Was du eingibst, bleibt auf deinem Gerät und wird nicht übertragen.</p><p class="recht"><span>© 2026 Patrick Hetzel, <a href="https://github.com/LilZou/qr-code">freie Software (GPL)</a></span> <a href="https://maphinf.de">MaPhInf</a> <a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></p></footer>
 <script id="kern">
 'use strict';
 /* ---------- QR-Code nach ISO/IEC 18004, Bytes, alle Größen 1–40 ---------- */
@@ -210,7 +210,7 @@ const LOGOS = {};
 'use strict';
 const $ = i => document.getElementById(i), lade = (k, s) => { try { return JSON.parse(localStorage.getItem('qr-' + k)) ?? s; } catch { return s; } }, merke = (k, v) => { try { v === null ? localStorage.removeItem('qr-' + k) : localStorage.setItem('qr-' + k, JSON.stringify(v)); } catch {} };
 const ARTEN = {
-  link: { titel: 'Link', farbe: '--blau', leer: 'Füge links deinen Link ein. Der QR-Code erscheint dann hier.', bild: '<path d="M10 14a4.5 4.5 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400l-1.400 1.400M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400l1.400-1.400"/>' },
+  link: { titel: 'Link', farbe: '--blau', leer: 'Füge deinen Link ein. Der QR-Code erscheint dann hier.', bild: '<path d="M10 14a4.5 4.5 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400l-1.400 1.400M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400l1.400-1.400"/>' },
   wlan: { titel: 'WLAN', farbe: '--gruen', leer: 'Gib den Namen des WLANs und das Passwort ein. Wer den Code scannt, ist mit einem Tipp verbunden.', bild: '<path d="M3 9.500a13 13 0 0 1 18 0M6.200 13a8.300 8.300 0 0 1 11.600 0M9.300 16.300a3.900 3.900 0 0 1 5.400 0M12 19.600v.1"/>' },
   geld: { titel: 'Überweisung', farbe: '--gelb', leer: 'Gib Empfänger und IBAN ein. Die Banking-App füllt damit die Überweisung aus.', bild: '<path d="M18 6.200A7.300 7.300 0 1 0 18 17.800M3.500 10.300H13M3.500 13.700H12"/>' },
   text: { titel: 'Text', farbe: '--lila', leer: 'Schreibe einen kurzen Text. Er erscheint beim Scannen auf dem Handy.', bild: '<path d="M4 6h16M4 12h16M4 18h9"/>' } };
