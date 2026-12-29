@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!-- QR-Codes erstellen. © 2026 Patrick Hetzel, GPL-3.0-or-later. Läuft ohne Server und ohne Internet. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QR-Code erstellen</title>
+<meta name="apple-mobile-web-app-title" content="QR-Codes">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
+<script>try { const m = localStorage.getItem('qr-thema'); if (m ? m === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.classList.add('dunkel'); } catch {}</script>
+<style>
+:root { --grund:#eceded; --flaeche:#fff; --text:#2e2d2d; --leise:#5f5e5e; --rand:#a9a8a8; --kopf:#575656; --feld:#fff; --blau:#8ab1df; --gruen:#83ba8f; --gelb:#ffe47e; --lila:#b18dc1; --orange:#e2947b; --fehler:#8f2f14; }
+.dunkel { --grund:#242424; --flaeche:#333232; --text:#f3f2f1; --leise:#bdbbba; --rand:#706e6e; --kopf:#474646; --feld:#262525; --fehler:#ffb8a3; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; } [hidden] { display:none !important; }
+body { background:var(--grund); color:var(--text); font:18px/1.45 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif; padding:14px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left)); -webkit-text-size-adjust:100%; }
+header, main, footer { max-width:1120px; margin:0 auto; }
+header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; } h1 { font-size:30px; line-height:1.15; }
+button, .knopf { font:inherit; font-weight:600; color:var(--text); background:var(--flaeche); border:1.5px solid var(--rand); border-radius:14px; min-height:48px; padding:8px 16px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline:3px solid var(--text); outline-offset:2px; } button:active { transform:translateY(1px); } button:disabled { opacity:.45; cursor:default; transform:none; }
+main { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+@media (min-width:740px) { main { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:start; } #ergebnis { position:sticky; top:14px; } }
+/* Kacheln */
+#arten { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; background:var(--kopf); padding:12px; border-radius:26px; }
+#arten button { border:0; border-radius:18px; min-height:92px; padding:8px 4px; font-size:17px; color:#2b2a2a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; background:var(--f); }
+#arten svg { width:34px; height:34px; } #arten button[aria-pressed=true] { box-shadow:0 0 0 4px #fff; } #arten button[aria-pressed=false] { opacity:.62; } #arten :focus-visible { outline-color:#fff; outline-offset:5px; }
+#formular { margin-top:18px; } label, legend { display:block; font-weight:700; margin-bottom:5px; padding:0; } label small { font-weight:400; color:var(--leise); font-size:15px; }
+.feld { margin-bottom:14px; } input[type=text], textarea { width:100%; font:inherit; color:var(--text); background:var(--feld); border:1.5px solid var(--rand); border-radius:14px; padding:12px 14px; min-height:50px; resize:vertical; } input::placeholder, textarea::placeholder { color:var(--leise); opacity:.8; }
+.haken { display:flex; align-items:center; gap:10px; font-weight:400; margin:0 0 14px; min-height:32px; } .haken input { width:24px; height:24px; accent-color:#4c7fb8; flex:none; }
+.zwei { display:grid; grid-template-columns:1fr 2fr; gap:12px; } .mini { min-height:40px; padding:4px 14px; font-size:16px; margin-top:8px; }
+fieldset { border:0; padding:0; min-width:0; margin-bottom:14px; } #logos { display:flex; flex-wrap:wrap; gap:10px; }
+#logos button { width:62px; height:62px; min-height:0; padding:0; border:0; border-radius:12px; background:none; font-size:13px; line-height:1.15; overflow:visible; } #logos svg, #logos img { width:62px; height:62px; display:block; border-radius:12px; object-fit:contain; } #logos .text { border:1.5px dashed var(--rand); background:var(--flaeche); }
+#logos .breit { width:auto; height:62px; padding:0 18px; font-size:16px; }
+#logos button[aria-pressed=true] { box-shadow:0 0 0 3px var(--grund),0 0 0 6px var(--text); }
+#ergebnis { background:var(--flaeche); border-radius:26px; padding:18px; }
+#bild { display:block; width:min(100%,56dvh); margin:0 auto; background:#fff; border-radius:14px; -webkit-touch-callout:default; } #leer { aspect-ratio:1; width:min(100%,56dvh); margin:0 auto; display:grid; place-items:center; text-align:center; color:var(--leise); border:2px dashed var(--rand); border-radius:14px; padding:24px; }
+#inhalt { margin:12px 0; font-size:16px; overflow-wrap:anywhere; } #inhalt b { display:block; } #inhalt a { color:inherit; }
+.hinweis { background:var(--gelb); color:#2b2a2a; border-radius:14px; padding:10px 14px; margin:0 0 12px; font-size:16px; } #fehler { color:var(--fehler); font-weight:600; margin:0 0 14px; }
+#aktionen { display:flex; flex-wrap:wrap; gap:10px; } #aktionen button { flex:1 1 150px; } #aktionen .haupt { background:var(--gruen); border-color:transparent; color:#1f2a22; }
+#aktionen .klein { flex:0 0 auto; border-color:transparent; background:none; text-decoration:underline; font-weight:400; font-size:16px; padding:4px 8px; }
+#thema { position:relative; flex:none; display:flex; justify-content:space-between; align-items:center; width:64px; height:34px; min-height:0; padding:0 6px; border-radius:17px; }
+#thema::before { content:""; position:absolute; top:1.5px; left:2px; width:28px; height:28px; border-radius:50%; background:#ffd257; transition:transform .18s; } #thema svg { position:relative; width:18px; height:18px; color:var(--leise); } #thema .sonne { color:#5a3d00; }
+.dunkel #thema::before { transform:translateX(30px); background:#c9d6ee; } .dunkel #thema .sonne { color:var(--leise); } .dunkel #thema .mond { color:#1b2433; }
+footer { margin-top:22px; color:var(--leise); font-size:15px; } footer p { max-width:75ch; } footer a { color:inherit; } .recht { margin-top:8px; display:flex; gap:18px; }
+@media (min-width:740px) and (max-width:1000px) { #arten { gap:7px; padding:9px; } #arten button { font-size:13px; } .zwei { grid-template-columns:1fr; gap:0; } }
+@media (max-width:520px) { h1 { font-size:24px; } #arten { gap:7px; padding:9px; border-radius:20px; } #arten button { font-size:13px; min-height:78px; border-radius:14px; } #ergebnis { padding:14px; border-radius:20px; } #logos button, #logos svg, #logos img { width:54px; height:54px; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header><h1>QR-Code erstellen</h1>
+<button id="thema" role="switch" aria-label="Dunkle Oberfläche"><svg class="sonne" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.8" fill="currentColor"/><path d="M19.6 12.0L22.4 12.0M17.4 17.4L19.4 19.4M12.0 19.6L12.0 22.4M6.6 17.4L4.6 19.4M4.4 12.0L1.6 12.0M6.6 6.6L4.6 4.6M12.0 4.4L12.0 1.6M17.4 6.6L19.4 4.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4 8.6 8.6 0 1 0 20 14.6Z" fill="currentColor"/></svg></button></header>
+<main>
+<section aria-label="Eingabe">
+  <div id="arten" role="group" aria-label="Was soll in den QR-Code?"></div>
+  <div id="formular">
+    <div data-art="link">
+      <div class="feld"><label for="url">Link einfügen</label><textarea id="url" rows="2" placeholder="https://www.…" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div>
+    </div>
+    <div data-art="wlan" hidden>
+      <div class="feld"><label for="netz">Name des WLANs</label><input type="text" id="netz" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="feld" id="pwfeld"><label for="pw">Passwort</label><input type="text" id="pw" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <label class="haken"><input type="checkbox" id="offen">Das WLAN hat kein Passwort oder eine Anmeldeseite</label>
+    </div>
+    <div data-art="geld" hidden>
+      <div class="feld"><label for="name">Empfänger</label><input type="text" id="name" maxlength="70" autocomplete="off"></div>
+      <div class="feld"><label for="iban">IBAN</label><input type="text" id="iban" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="DE…"></div>
+      <div class="zwei"><div class="feld"><label for="betrag">Betrag <small>(optional)</small></label><input type="text" id="betrag" inputmode="decimal" autocomplete="off" placeholder="12,50"></div>
+      <div class="feld"><label for="zweck">Verwendungszweck <small>(optional)</small></label><input type="text" id="zweck" maxlength="140" autocomplete="off"></div></div>
+      <label class="haken"><input type="checkbox" id="merken">Empfänger und IBAN auf diesem Gerät merken</label>
+    </div>
+    <div data-art="text" hidden><div class="feld"><label for="freitext">Text</label><textarea id="freitext" rows="4"></textarea></div></div>
+    <p id="fehler" role="status" hidden></p>
+    <fieldset><legend>Bild in der Mitte</legend><div id="logos"></div><input type="file" id="datei" accept="image/*" hidden></fieldset>
+    <div class="feld"><label for="unter">Text unter dem Code <small>(optional)</small></label><textarea id="unter" rows="1" maxlength="160"></textarea></div>
+  </div>
+</section>
+<section id="ergebnis" aria-label="Fertiger QR-Code">
+  <div id="leer"></div>
+  <div id="fertig" hidden>
+    <img id="bild" alt="Fertiger QR-Code">
+    <p id="inhalt"></p><p id="hinweis" class="hinweis" hidden></p>
+    <div id="aktionen"><button id="teilen" class="haupt">Teilen oder in Fotos sichern</button><button id="sichern">Bild speichern</button><button id="kopieren">Bild kopieren</button><button id="svg" class="klein">Als SVG für den Druck</button></div>
+  </div>
+</section>
+</main>
+<footer><p>Der Code läuft nie ab: Dein Inhalt steht direkt darin, ohne Umweg über einen Anbieter. Was du eingibst, bleibt auf deinem Gerät und wird nicht übertragen.</p><p class="recht"><a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></p></footer>
+<script id="kern">
+'use strict';
+/* ---------- QR-Code nach ISO/IEC 18004, Bytes, alle Größen 1–40 ---------- */
+const STUFEN = 'LMQH', FORMAT = [1, 0, 3, 2];
+const EC = [
+  [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  [13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  [17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]];
+const BLOECKE = [
+  [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  [1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+  [1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]];
+const mitten = v => { if (v === 1) return []; const n = Math.floor(v / 7) + 2, g = 17 + 4 * v, s = v === 32 ? 26 : Math.ceil((g - 13) / (n * 2 - 2)) * 2, l = []; for (let i = 0, p = g - 7; i < n - 1; i++, p -= s) l.unshift(p); return [6, ...l]; };
+const gesamt = v => { let b = (16 * v + 128) * v + 64; if (v > 1) { const n = Math.floor(v / 7) + 2; b -= (25 * n - 10) * n - 55; if (v > 6) b -= 36; } return b >> 3; };
+const platz = (v, s) => gesamt(v) - EC[s][v - 1] * BLOECKE[s][v - 1];
+const bytes = t => new TextEncoder().encode(t);
+/* kleinste Größe, in die n Bytes passen; 0, wenn es zu viele sind */
+function groesse(n, s) { for (let v = 1; v < 41; v++) if (platz(v, s) * 8 >= 4 + (v < 10 ? 8 : 16) + n * 8) return v; return 0; }
+
+const EXP = [1], LOG = []; for (let i = 0; i < 255; i++) { LOG[EXP[i]] = i; EXP.push(EXP[i] << 1 ^ (EXP[i] > 127 ? 285 : 0)); }
+const mul = (a, b) => a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0;
+
+/* liefert { n, k: Zeilen aus true/false, block: zu jedem Kästchen "Block:Zeichen" oder null, v, s } */
+function qrCode(text, s, mindestens = 1) {
+  const d = bytes(text), v = groesse(d.length, s) && Math.max(mindestens, groesse(d.length, s)); if (!v) throw new Error('Das ist zu viel Text für einen QR-Code.');
+  const n = 17 + 4 * v, pl = platz(v, s), ec = EC[s][v - 1], nb = BLOECKE[s][v - 1], bits = [], schreibe = (w, l) => { for (let i = l - 1; i >= 0; i--) bits.push(w >> i & 1); };
+  schreibe(4, 4); schreibe(d.length, v < 10 ? 8 : 16); d.forEach(b => schreibe(b, 8)); for (let i = 0; i < 4 && bits.length < pl * 8; i++) bits.push(0);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join('').padEnd(8, '0'), 2)); for (let i = 0; cw.length < pl; i++) cw.push(i % 2 ? 17 : 236);
+  let gen = [1]; for (let i = 0; i < ec; i++) { const g = [...gen, 0]; gen.forEach((c, j) => g[j + 1] ^= mul(c, EXP[i])); gen = g; }
+  const daten = [], korr = []; for (let i = 0, p = 0; i < nb; i++) { const l = Math.floor(pl / nb) + (i >= nb - pl % nb ? 1 : 0), b = cw.slice(p, p += l), r = [...b, ...Array(ec).fill(0)]; for (let j = 0; j < l; j++) { const f = r[j]; if (f) gen.forEach((c, x) => r[j + x] ^= mul(c, f)); } daten.push(b); korr.push(r.slice(l)); }
+  const folge = [], wo = []; [daten, korr].forEach((t, a) => { for (let j = 0; j < Math.max(...t.map(b => b.length)); j++) t.forEach((b, i) => { if (j < b.length) { folge.push(b[j]); wo.push(`${i}:${a}${j}`); } }); });
+  const m = Array.from({ length: n }, () => Array(n).fill(null)), setze = (y, x, w) => { if (y >= 0 && x >= 0 && y < n && x < n) m[y][x] = w; };
+  for (let i = 8; i < n - 8; i++) m[6][i] = m[i][6] = i % 2 === 0;
+  for (const [y, x] of [[0, 0], [0, n - 7], [n - 7, 0]]) for (let i = -1; i < 8; i++) for (let j = -1; j < 8; j++) { const a = Math.max(Math.abs(i - 3), Math.abs(j - 3)); setze(y + i, x + j, a < 2 || a === 3); }
+  const mi = mitten(v); for (const y of mi) for (const x of mi) if (!(y === 6 && (x === 6 || x === n - 7) || y === n - 7 && x === 6)) for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) m[y + i][x + j] = Math.max(Math.abs(i), Math.abs(j)) !== 1;
+  const bch = (w, g, l) => { let r = w << l; for (let i = 31 - Math.clz32(r); i >= l; i--) if (r >> i & 1) r ^= g << i - l; return w << l | r; };
+  if (v > 6) { const w = bch(v, 7973, 12); for (let i = 0; i < 18; i++) { const x = n - 11 + i % 3, y = Math.floor(i / 3); m[y][x] = m[x][y] = (w >> i & 1) === 1; } }
+  const format = (k, maske) => { const w = bch(FORMAT[s] << 3 | maske, 1335, 10) ^ 21522; for (let i = 0; i < 15; i++) { const b = (w >> i & 1) === 1; k[i < 6 ? i : i < 8 ? i + 1 : n - 15 + i][8] = b; k[8][i < 8 ? n - 1 - i : i < 9 ? 7 : 14 - i] = b; } k[n - 8][8] = true; };
+  format(m, 0); const frei = m.map(z => z.map(w => w === null)), block = m.map(z => z.map(() => null));
+  let p = 0; for (let x = n - 1, hoch = true; x > 0; x -= 2, hoch = !hoch) { if (x === 6) x--; for (let i = 0; i < n; i++) for (const q of [x, x - 1]) { const y = hoch ? n - 1 - i : i; if (frei[y][q]) { m[y][q] = (folge[p >> 3] >> 7 - p % 8 & 1) === 1; block[y][q] = wo[p >> 3] ?? null; p++; } } }
+  const MASKEN = [(y, x) => (y + x) % 2, y => y % 2, (y, x) => x % 3, (y, x) => (y + x) % 3, (y, x) => ((y >> 1) + Math.floor(x / 3)) % 2, (y, x) => y * x % 2 + y * x % 3, (y, x) => (y * x % 2 + y * x % 3) % 2, (y, x) => ((y + x) % 2 + y * x % 3) % 2];
+  const strafe = k => { let q = 0, du = 0; const zeilen = [...k, ...k.map((_, i) => k.map(z => z[i]))].map(z => z.map(Number).join('')); for (const z of zeilen) { for (const l of z.match(/0{5,}|1{5,}/g) || []) q += l.length - 2; q += 40 * (z.match(/(?=10111010000|00001011101)/g) || []).length; } for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { du += k[y][x]; if (y && x && k[y][x] === k[y - 1][x] && k[y][x] === k[y][x - 1] && k[y][x] === k[y - 1][x - 1]) q += 3; } return q + 10 * Math.floor(Math.abs(du / n / n * 100 - 50) / 5); };
+  const k = MASKEN.map((f, i) => { const k = m.map((z, y) => z.map((w, x) => frei[y][x] && !f(y, x) ? !w : w)); format(k, i); return [strafe(k), k]; }).reduce((a, b) => b[0] < a[0] ? b : a)[1];
+  return { n, k, block, v, s };
+}
+
+/* ---------- Platz fürs Logo ----------
+   Das Logo verdeckt Kästchen in der Mitte, die Fehlerkorrektur stellt sie wieder her. Höchstens die Hälfte ihrer Kraft
+   wird dafür verbraucht, der Rest bleibt für Knicke, Schmutz und schlechte Kameras. Liefert die Seitenlänge in Kästchen (0: kein Platz). */
+function logoPlatz(q) {
+  const grenze = Math.floor(EC[q.s][q.v - 1] / 2) / 2;
+  for (let l = Math.floor(q.n * .28) | 1; l >= 5; l -= 2) {
+    const a = (q.n - l) / 2, je = {}, gesehen = new Set();
+    for (let y = a; y < a + l; y++) for (let x = a; x < a + l; x++) { const b = q.block[y][x]; if (b && !gesehen.has(b)) { gesehen.add(b); const i = b.split(':')[0]; je[i] = (je[i] || 0) + 1; } }
+    if (Object.values(je).every(z => z <= grenze)) return l;
+  }
+  return 0;
+}
+/* Code mit passender Fehlerkorrektur: mit Logo möglichst stark, ohne Logo mittel; kostenlos stärker, wenn die Größe gleich bleibt.
+   fest: Stufe, die eingehalten werden muss (Überweisungen: M) */
+function erzeuge(text, mitLogo, fest) {
+  const n = bytes(text).length; let s = 1;
+  if (fest !== undefined) s = fest; else if (mitLogo) s = [3, 2, 1].find(s => { const v = groesse(n, s); return v && v <= 14; }) ?? 1;
+  if (!groesse(n, s)) s = 0; if (!groesse(n, s)) throw new Error('Das ist zu viel Text für einen QR-Code.');
+  if (fest === undefined) while (s < 3 && groesse(n, s + 1) === groesse(n, s)) s++;
+  let q = qrCode(text, s), logo = mitLogo ? logoPlatz(q) : 0;
+  /* kurze Texte: ein etwas feinerer Code gibt dem Logo mehr Platz */
+  if (mitLogo) for (let v = q.v + 1; v <= Math.min(fest === undefined ? 40 : 13, q.v + 4) && logo / q.n < .24; v++) { const p = qrCode(text, s, v), l = logoPlatz(p); if (l / p.n > logo / q.n + .01) { q = p; logo = l; } }
+  return { ...q, logo, dicht: groesse(n, s) > 12 };
+}
+
+/* ---------- Inhalte: jede Funktion gibt { text, name, hinweis? } zurück oder wirft eine verständliche Meldung ---------- */
+const KURZLINKS = ['bit.ly', 'tinyurl.com', 't1p.de', 'qrco.de', 'qr1.be', 'me-qr.com', 'q-r.to', 't.ly', 'is.gd', 'ogy.de', 'kurzelinks.de', 'l.ead.me', 'scnv.io', 'goo.gl', 'ow.ly', 'rebrand.ly', 'cutt.ly', 'short.io', 'qr.io', 'flowcode.com', 'linktr.ee', 'shorturl.at', 'v.gd', 'qrfy.com', 'qrplanet.com', 'qr-code-generator.com'];
+function link(roh) {
+  let t = roh.trim(); if (!t) throw new Error('');
+  if (/\s/.test(t)) throw new Error('In einem Link dürfen keine Leerzeichen stehen. Kopiere am besten nur die Adresse aus dem Browser.');
+  if (/^[^\s@/:]+@[^\s@/:]+\.[a-z]{2,}$/i.test(t)) return { text: 'mailto:' + t, name: t, hinweis: 'Das ist eine Mailadresse. Beim Scannen öffnet sich eine neue Mail.' };
+  if (/^(mailto|tel):./i.test(t)) return { text: t, name: t.slice(t.indexOf(':') + 1) };
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) t = 'https://' + t;
+  let u; try { u = new URL(t); } catch { throw new Error('Das sieht nicht nach einem Link aus. Ein Link enthält zum Beispiel „www.schule.de“.'); }
+  if (!/^https?:$/.test(u.protocol)) throw new Error('Dieser Link lässt sich auf anderen Geräten nicht öffnen. Er muss mit https:// beginnen.');
+  if (!/\.[a-z0-9-]{2,}$/i.test(u.hostname)) throw new Error('Der Link ist noch nicht vollständig. Es fehlt die Endung, zum Beispiel „.de“.');
+  const h = u.hostname.replace(/^www\./, ''), kurz = KURZLINKS.find(k => h === k || h.endsWith('.' + k));
+  return { text: t, name: h, hinweis: kurz ? `Das ist ein Kurzlink von ${kurz}. Er kann ablaufen oder umgeleitet werden. Öffne ihn und kopiere besser die Adresse, auf der du landest.` : undefined };
+}
+function wlan({ netz, passwort, offen }) {
+  if (!netz.trim()) throw new Error(''); const e = s => s.replace(/([\\;,:"])/g, '\\$1');
+  if (!offen && !passwort) throw new Error(''); if (!offen && passwort.length < 8) throw new Error('Ein WLAN-Passwort hat mindestens 8 Zeichen.');
+  return { text: offen ? `WIFI:T:nopass;S:${e(netz.trim())};;` : `WIFI:T:WPA;S:${e(netz.trim())};P:${e(passwort)};;`, name: 'WLAN_' + netz.trim(), hinweis: offen ? 'Falls danach eine Anmeldeseite kommt: Benutzername und Passwort kann der Code dort nicht ausfüllen. Schreibe sie am besten in das Feld „Text unter dem Code“.' : undefined };
+}
+function ibanOk(i) { if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(i) || i.startsWith('DE') && i.length !== 22) return false; let r = 0; for (const c of i.slice(4) + i.slice(0, 4)) for (const z of String(parseInt(c, 36))) r = (r * 10 + +z) % 97; return r === 1; }
+function betrag(t) { /* 12,5 | 1.250,00 | 12.50 -> 12.50; leer -> '' */
+  t = t.replace(/[\s€]|EUR/gi, ''); if (!t) return '';
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) t = t.replace(/\./g, ''); t = t.replace(',', '.');
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(t) || +t < .01) throw new Error('Den Betrag verstehe ich nicht. Schreibe ihn zum Beispiel so: 12,50'); return (+t).toFixed(2);
+}
+/* Überweisung nach EPC069-12, Version 002 (GiroCode) */
+function ueberweisung({ name, iban, betrag: b, zweck }) {
+  name = name.trim(); iban = iban.replace(/\s/g, '').toUpperCase(); zweck = zweck.trim().replace(/\s+/g, ' ');
+  if (!name || !iban) throw new Error(''); if (!ibanOk(iban)) throw new Error('Die IBAN stimmt nicht. Prüfe, ob eine Ziffer fehlt oder vertauscht ist.');
+  if (name.length > 70) throw new Error('Der Name darf höchstens 70 Zeichen haben.'); if (zweck.length > 140) throw new Error('Der Verwendungszweck darf höchstens 140 Zeichen haben.');
+  const geld = betrag(b), l = ['BCD', '002', '1', 'SCT', '', name, iban, geld && 'EUR' + geld, '', '', zweck]; while (!l.at(-1)) l.pop(); const text = l.join('\n');
+  if (bytes(text).length > 331) throw new Error('Das ist zusammen zu lang. Kürze den Verwendungszweck.');
+  return { text, name: 'Ueberweisung_' + name, stufe: 1 };
+}
+function freitext(t) { if (!t.trim()) throw new Error(''); return { text: t.trim(), name: 'Text' }; }
+const dateiname = n => 'QR_' + n.normalize('NFC').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50);
+/* ---------- Bild als SVG. logo: { svg, kasten } oder { daten } (eigenes Bild) ---------- */
+const xml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function alsSvg(q, logo, zeilen = []) {
+  const r = 4, b = q.n + 2 * r, schrift = zeilen.length ? Math.min(b / 16, ...zeilen.map(z => (b - 4) / Math.max(1, z.length) / .56)) : 0, h = b + (zeilen.length ? zeilen.length * schrift * 1.3 + schrift * .5 : 0), a = (q.n - q.logo) / 2; let d = '';
+  q.k.forEach((z, y) => { for (let x = 0; x < q.n; x++) if (z[x] && !(q.logo && y >= a && y < a + q.logo && x >= a && x < a + q.logo)) { let l = 1; while (z[x + l] && !(q.logo && y >= a && y < a + q.logo && x + l >= a && x + l < a + q.logo)) l++; d += `M${x + r} ${y + r}h${l}v1h-${l}z`; x += l; } });
+  const g = q.logo - 1, o = r + a + .5, mitte = !q.logo || !logo ? '' : logo.daten ? `<image x="${o}" y="${o}" width="${g}" height="${g}" preserveAspectRatio="xMidYMid meet" href="${logo.daten}"/>` : `<g transform="translate(${o} ${o}) scale(${g / logo.kasten})">${logo.svg}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b} ${+h.toFixed(3)}" width="${b * 10}" height="${Math.round(h * 10)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000" shape-rendering="crispEdges"/>${mitte}${zeilen.map((z, i) => `<text x="${b / 2}" y="${(b + schrift * (.55 + i * 1.3)).toFixed(3)}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="${schrift.toFixed(3)}" fill="#000">${xml(z)}</text>`).join('')}</svg>`;
+}
+</script>
+<script id="logodaten">
+/* Name -> { kasten, svg }. Hier lassen sich feste Logos eintragen, das erste ist dann voreingestellt. Leer: „Ohne Bild“ ist voreingestellt */
+const LOGOS = {};
+</script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), lade = (k, s) => { try { return JSON.parse(localStorage.getItem('qr-' + k)) ?? s; } catch { return s; } }, merke = (k, v) => { try { v === null ? localStorage.removeItem('qr-' + k) : localStorage.setItem('qr-' + k, JSON.stringify(v)); } catch {} };
+const ARTEN = {
+  link: { titel: 'Link', farbe: '--blau', leer: 'Füge links deinen Link ein. Der QR-Code erscheint dann hier.', bild: '<path d="M10 14a4.5 4.5 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400l-1.400 1.400M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400l1.400-1.400"/>' },
+  wlan: { titel: 'WLAN', farbe: '--gruen', leer: 'Gib den Namen des WLANs und das Passwort ein. Wer den Code scannt, ist mit einem Tipp verbunden.', bild: '<path d="M3 9.500a13 13 0 0 1 18 0M6.200 13a8.300 8.300 0 0 1 11.600 0M9.300 16.300a3.900 3.900 0 0 1 5.400 0M12 19.600v.1"/>' },
+  geld: { titel: 'Überweisung', farbe: '--gelb', leer: 'Gib Empfänger und IBAN ein. Die Banking-App füllt damit die Überweisung aus.', bild: '<path d="M18 6.200A7.300 7.300 0 1 0 18 17.800M3.500 10.300H13M3.500 13.700H12"/>' },
+  text: { titel: 'Text', farbe: '--lila', leer: 'Schreibe einen kurzen Text. Er erscheint beim Scannen auf dem Handy.', bild: '<path d="M4 6h16M4 12h16M4 18h9"/>' } };
+let art = 'link', logo = lade('logo', Object.keys(LOGOS)[0] || 'ohne'), eigenes = lade('eigenes', null), stand = null, png = null;
+if (logo === 'eigenes' ? !eigenes : logo !== 'ohne' && !LOGOS[logo]) logo = Object.keys(LOGOS)[0] || 'ohne';
+
+function zeigeArten() {
+  $('arten').replaceChildren(...Object.entries(ARTEN).map(([k, a]) => { const b = document.createElement('button'); b.style.setProperty('--f', `var(${a.farbe})`); b.setAttribute('aria-pressed', k === art); b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.bild}</svg>${a.titel}`; b.onclick = () => { art = k; zeigeArten(); aktualisiere(); }; return b; }));
+  document.querySelectorAll('[data-art]').forEach(d => d.hidden = d.dataset.art !== art);
+}
+const logoSvg = l => `<svg viewBox="0 0 ${l.kasten} ${l.kasten}" aria-hidden="true">${l.svg}</svg>`;
+function zeigeLogos() {
+  const knopf = (k, html, name, klasse) => { const b = document.createElement('button'); b.innerHTML = html; b.setAttribute('aria-pressed', logo === k); b.setAttribute('aria-label', name); b.title = name; if (klasse) b.className = klasse; b.onclick = () => { if (k === 'neu') return $('datei').click(); logo = k; merke('logo', logo); zeigeLogos(); aktualisiere(); }; return b; };
+  const fest = Object.entries(LOGOS).map(([n, l]) => knopf(n, logoSvg(l), 'Logo ' + n)), ohne = knopf('ohne', 'Ohne Bild', 'Ohne Bild', fest.length ? 'text' : 'text breit');
+  const eigen = eigenes ? [knopf('eigenes', `<img alt="" src="${eigenes}">`, 'Eigenes Bild')] : [], waehle = knopf('neu', eigenes ? 'Anderes Bild' : fest.length ? 'Eigenes Bild' : 'Bild auswählen', eigenes ? 'Anderes Bild auswählen' : 'Eigenes Bild auswählen', fest.length ? 'text' : 'text breit'); waehle.removeAttribute('aria-pressed');
+  $('logos').replaceChildren(...(fest.length ? [...fest, ...eigen, waehle, ohne] : [ohne, ...eigen, waehle]));
+}
+$('datei').onchange = async () => {
+  const f = $('datei').files[0]; $('datei').value = ''; if (!f) return; const u = URL.createObjectURL(f);
+  try { const b = await ladeBild(u), c = document.createElement('canvas'), g = 480; c.width = c.height = g; const x = c.getContext('2d'), w = b.naturalWidth || g, h = b.naturalHeight || g, m = g / Math.max(w, h); x.fillStyle = '#fff'; x.fillRect(0, 0, g, g); x.drawImage(b, (g - w * m) / 2, (g - h * m) / 2, w * m, h * m); eigenes = c.toDataURL('image/png'); logo = 'eigenes'; merke('eigenes', eigenes); merke('logo', logo); zeigeLogos(); aktualisiere(); }
+  catch { fehler('Dieses Bild lässt sich nicht öffnen. Nimm am besten ein PNG oder JPG.'); } finally { URL.revokeObjectURL(u); }
+};
+const ladeBild = u => new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = nein; b.src = u; });
+function fehler(t) { $('fehler').textContent = t; $('fehler').hidden = !t; }
+
+function lies() {
+  if (art === 'link') return link($('url').value);
+  if (art === 'wlan') return wlan({ netz: $('netz').value, passwort: $('pw').value, offen: $('offen').checked });
+  if (art === 'geld') return ueberweisung({ name: $('name').value, iban: $('iban').value, betrag: $('betrag').value, zweck: $('zweck').value });
+  return freitext($('freitext').value);
+}
+let lauf = 0;
+async function aktualisiere() {
+  const nr = ++lauf; $('pwfeld').hidden = $('offen').checked; let e, q;
+  try { e = lies(); q = erzeuge(e.text, logo !== 'ohne', e.stufe); fehler(''); } catch (f) { stand = null; fehler(f.message); $('leer').textContent = ARTEN[art].leer; $('leer').hidden = false; $('fertig').hidden = true; return; }
+  const zeilen = $('unter').value.split('\n').map(z => z.trim()).filter(Boolean), l = logo === 'eigenes' ? { daten: eigenes } : LOGOS[logo], svg = alsSvg(q, l, zeilen);
+  const c = await male(q, l, svg, zeilen); if (nr !== lauf) return;
+  stand = { svg, name: dateiname(e.name) }; png = null; $('bild').src = c.toDataURL('image/png'); c.toBlob(b => { if (nr === lauf) png = b; });
+  const i = $('inhalt'); i.innerHTML = '<b></b><span></span>'; i.firstChild.textContent = art === 'link' ? 'Der Code führt zu:' : art === 'wlan' ? 'Der Code verbindet mit:' : art === 'geld' ? 'Der Code überweist an:' : 'Der Code zeigt:';
+  if (art === 'link') { const a = document.createElement('a'); a.href = e.text; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = e.text; a.title = 'Zum Testen öffnen'; i.lastChild.append(a); } else i.lastChild.textContent = art === 'wlan' ? $('netz').value.trim() : art === 'geld' ? $('name').value.trim() + ($('betrag').value.trim() ? `, ${betrag($('betrag').value).replace('.', ',')} €` : '') : e.text;
+  const h = [e.hinweis, q.dicht && 'Der Inhalt ist lang, deshalb ist der Code sehr fein. Drucke ihn mindestens 5 cm breit.', logo !== 'ohne' && !q.logo && 'Für ein Bild in der Mitte ist hier kein Platz.'].filter(Boolean).join(' '); $('hinweis').textContent = h; $('hinweis').hidden = !h;
+  $('leer').hidden = true; $('fertig').hidden = false;
+}
+/* Kästchen direkt malen, damit die Kanten auf jedem Gerät scharf sind */
+async function male(q, l, svg, zeilen) {
+  const m = /viewBox="0 0 (\S+) (\S+)"/.exec(svg), g = Math.max(8, Math.ceil(1200 / m[1])), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = m[1] * g; c.height = Math.ceil(m[2] * g); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  const a = (q.n - q.logo) / 2, drin = (y, z) => q.logo && y >= a && y < a + q.logo && z >= a && z < a + q.logo; q.k.forEach((r, y) => r.forEach((w, z) => { if (w && !drin(y, z)) x.fillRect((z + 4) * g, (y + 4) * g, g, g); }));
+  if (q.logo && l) { const s = (q.logo - 1) * g, o = (4 + a + .5) * g, b = await ladeBild(l.daten || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${l.kasten} ${l.kasten}" width="${s}" height="${s}">${l.svg}</svg>`)); x.drawImage(b, o, o, s, s); }
+  const f = [...svg.matchAll(/<text x="(\S+)" y="(\S+)".*?font-size="(\S+)"/g)]; x.textAlign = 'center'; f.forEach((t, i) => { x.font = `${t[3] * g}px Helvetica, Arial, sans-serif`; x.fillText(zeilen[i], t[1] * g, t[2] * g); }); return c;
+}
+
+/* ---------- Teilen und Speichern ---------- */
+const datei = () => new File([png], stand.name + '.png', { type: 'image/png' });
+function speichere(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
+function melde(id, text) { const b = $(id), alt = b.dataset.alt ??= b.textContent; b.textContent = text; clearTimeout(b.uhr); b.uhr = setTimeout(() => b.textContent = alt, 2000); }
+let kannTeilen = false; try { kannTeilen = navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }) && matchMedia('(pointer:coarse)').matches; } catch {}
+$('teilen').hidden = !kannTeilen; if (!kannTeilen) $('sichern').className = 'haupt';
+$('teilen').onclick = async () => { if (png) try { await navigator.share({ files: [datei()] }); } catch (e) { if (e.name !== 'AbortError') speichere(png, stand.name + '.png'); } };
+$('sichern').onclick = () => { if (png) { speichere(png, stand.name + '.png'); melde('sichern', 'Gespeichert'); } };
+$('kopieren').onclick = async () => { if (png) try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); melde('kopieren', 'Kopiert'); } catch { melde('kopieren', 'Geht hier leider nicht'); } };
+$('kopieren').hidden = !(window.ClipboardItem && navigator.clipboard);
+$('svg').onclick = () => stand && speichere(new Blob([stand.svg], { type: 'image/svg+xml' }), stand.name + '.svg');
+
+/* ---------- Start ---------- */
+const bank = lade('bank', null); if (bank) { $('name').value = bank.name; $('iban').value = bank.iban; $('merken').checked = true; }
+const bankMerken = () => merke('bank', $('merken').checked ? { name: $('name').value.trim(), iban: $('iban').value.trim() } : null);
+$('formular').addEventListener('input', e => { if (['name', 'iban', 'merken'].includes(e.target.id)) bankMerken(); if (e.target.type !== 'file') aktualisiere(); });
+$('iban').addEventListener('blur', () => { $('iban').value = $('iban').value.replace(/\s/g, '').toUpperCase().replace(/(.{4})(?=.)/g, '$1 '); });
+const wurzel = document.documentElement; function thema() { const d = wurzel.classList.contains('dunkel'); $('thema').setAttribute('aria-checked', d); $('thema').title = `Oberfläche auf ${d ? 'hell' : 'dunkel'} umschalten`; }
+$('thema').onclick = () => { const d = wurzel.classList.toggle('dunkel'); thema(); try { localStorage.setItem('qr-thema', d ? 'dunkel' : 'hell'); } catch {} };
+thema(); zeigeArten(); zeigeLogos(); aktualisiere();
+</script>
+</body>
+</html>
