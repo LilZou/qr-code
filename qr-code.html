@@ -7,6 +7,7 @@
 <title>QR-Code erstellen</title>
 <meta name="apple-mobile-web-app-title" content="QR-Codes">
 <link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
+<script>if (navigator.standalone || matchMedia('(display-mode:standalone)').matches) document.documentElement.classList.add('vollbild');</script>
 <script>try { const m = localStorage.getItem('qr-thema'); if (m ? m === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.classList.add('dunkel'); } catch {}</script>
 <style>
 :root { --grund:#eceded; --flaeche:#fff; --text:#2e2d2d; --leise:#5f5e5e; --rand:#a9a8a8; --kopf:#575656; --feld:#fff; --blau:#8ab1df; --gruen:#83ba8f; --gelb:#ffe47e; --lila:#b18dc1; --orange:#e2947b; --fehler:#8f2f14; }
@@ -43,6 +44,8 @@ fieldset { border:0; padding:0; min-width:0; margin-bottom:14px; } #logos { disp
 footer { margin-top:22px; color:var(--leise); font-size:15px; } footer p { max-width:75ch; } footer a { color:inherit; } .recht { margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 18px; }
 @media (min-width:740px) and (max-width:1000px) { #arten { gap:7px; padding:9px; } #arten button { font-size:13px; } .zwei { grid-template-columns:1fr; gap:0; } }
 @media (max-width:520px) { h1 { font-size:24px; } #arten { gap:7px; padding:9px; border-radius:20px; } #arten button { font-size:13px; min-height:78px; border-radius:14px; } #ergebnis { padding:14px; border-radius:20px; } #logos button, #logos svg, #logos img { width:54px; height:54px; } }
+/* Als Webclip im Vollbild zeichnet das iPad oben einen verschwommenen Streifen über die Seite */
+.vollbild body { padding-top:calc(14px + max(24px,env(safe-area-inset-top))); } @media (min-width:740px) { .vollbild #ergebnis { top:calc(14px + max(24px,env(safe-area-inset-top))); } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
